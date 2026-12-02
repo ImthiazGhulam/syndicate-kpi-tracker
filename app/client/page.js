@@ -252,6 +252,8 @@ export default function ClientPage() {
   const [projectForm, setProjectForm] = useState({ name: '', description: '', status: 'not_started', priority: 'medium', start_date: '', end_date: '', links: '', resources: '' })
   const [projectTasks, setProjectTasks] = useState({})
   const [newTaskInputs, setNewTaskInputs] = useState({})
+  const [pendingFormTasks, setPendingFormTasks] = useState([])
+  const [pendingFormTaskInput, setPendingFormTaskInput] = useState('')
   const [expandedProjects, setExpandedProjects] = useState({})
 
   // Hot List — lead pipeline
@@ -1252,6 +1254,8 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
     setProjectForm({ name: '', description: '', status: 'not_started', priority: 'medium', start_date: '', end_date: '', links: '', resources: '' })
     setEditingProject(null)
     setShowProjectForm(false)
+    setPendingFormTasks([])
+    setPendingFormTaskInput('')
   }
 
   const saveProject = async () => {
@@ -1268,11 +1272,38 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
     if (editingProject) {
       const { data, error } = await supabase.from('projects').update(payload).eq('id', editingProject).select().single()
       if (error) { console.error('Update project error:', error); alert('Failed to save: ' + error.message); return }
-      if (data) { setProjects(prev => prev.map(p => p.id === editingProject ? data : p)); flash() }
+      if (data) {
+        setProjects(prev => prev.map(p => p.id === editingProject ? data : p))
+        // Save new pending tasks for existing project
+        const newTasks = pendingFormTasks.filter(t => !t.existing)
+        if (newTasks.length > 0) {
+          const { data: taskData } = await supabase.from('project_tasks').insert(newTasks.map(t => ({ project_id: editingProject, client_id: clientData.id, title: t.title }))).select()
+          if (taskData) setProjectTasks(prev => ({ ...prev, [editingProject]: [...(prev[editingProject] || []), ...taskData] }))
+        }
+        // Delete removed tasks
+        const existingIds = pendingFormTasks.filter(t => t.existing).map(t => t.id)
+        const originalIds = (projectTasks[editingProject] || []).map(t => t.id)
+        const removedIds = originalIds.filter(id => !existingIds.includes(id))
+        if (removedIds.length > 0) {
+          await supabase.from('project_tasks').delete().in('id', removedIds)
+          setProjectTasks(prev => ({ ...prev, [editingProject]: (prev[editingProject] || []).filter(t => !removedIds.includes(t.id)) }))
+        }
+        flash()
+      }
     } else {
       const { data, error } = await supabase.from('projects').insert([payload]).select().single()
       if (error) { console.error('Insert project error:', error); alert('Failed to save: ' + error.message); return }
-      if (data) { setProjects(prev => [data, ...prev]); setProjectTasks(prev => ({ ...prev, [data.id]: [] })); flash() }
+      if (data) {
+        setProjects(prev => [data, ...prev])
+        // Save pending tasks for new project
+        if (pendingFormTasks.length > 0) {
+          const { data: taskData } = await supabase.from('project_tasks').insert(pendingFormTasks.map(t => ({ project_id: data.id, client_id: clientData.id, title: t.title }))).select()
+          setProjectTasks(prev => ({ ...prev, [data.id]: taskData || [] }))
+        } else {
+          setProjectTasks(prev => ({ ...prev, [data.id]: [] }))
+        }
+        flash()
+      }
     }
     resetProjectForm()
   }
@@ -1280,6 +1311,8 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
   const editProject = (p) => {
     setProjectForm({ name: p.name || '', description: p.description || '', status: p.status || 'planning', priority: p.priority || 'medium', start_date: p.start_date || '', end_date: p.end_date || '', links: p.links || '', resources: p.resources || '' })
     setEditingProject(p.id)
+    setPendingFormTasks((projectTasks[p.id] || []).map(t => ({ id: t.id, title: t.title, completed: t.completed, existing: true })))
+    setPendingFormTaskInput('')
     setShowProjectForm(true)
   }
 
@@ -3674,6 +3707,34 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
                       className="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-gold focus:border-gold transition resize-none text-sm" />
                   </div>
                 </div>
+                {/* Tasks Checklist in Form */}
+                <div className="mt-5 border-t border-zinc-800 pt-4">
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-3">Tasks</p>
+                  {pendingFormTasks.length > 0 && (
+                    <div className="space-y-1.5 mb-3">
+                      {pendingFormTasks.map((task, idx) => (
+                        <div key={task.id || idx} className="flex items-center gap-2.5 group">
+                          <span className="w-4 h-4 rounded border-2 border-zinc-600 flex-shrink-0" />
+                          <p className="text-sm text-zinc-300 flex-1 min-w-0 truncate">{task.title}</p>
+                          <button onClick={() => setPendingFormTasks(prev => prev.filter((_, i) => i !== idx))}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-zinc-700 hover:text-red-400 transition flex-shrink-0">
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <input value={pendingFormTaskInput} onChange={e => setPendingFormTaskInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter' && pendingFormTaskInput.trim()) { e.preventDefault(); setPendingFormTasks(prev => [...prev, { title: pendingFormTaskInput.trim() }]); setPendingFormTaskInput('') } }}
+                      placeholder="Add a task..."
+                      className="flex-1 px-3 py-2 bg-zinc-800 border border-zinc-700 rounded text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-gold focus:border-gold transition text-sm" />
+                    <button type="button" onClick={() => { if (pendingFormTaskInput.trim()) { setPendingFormTasks(prev => [...prev, { title: pendingFormTaskInput.trim() }]); setPendingFormTaskInput('') } }}
+                      className="px-3 py-2 bg-gold/20 text-gold border border-gold/30 rounded text-xs font-bold uppercase tracking-widest hover:bg-gold/30 active:bg-gold/30 transition">
+                      Add
+                    </button>
+                  </div>
+                </div>
                 <div className="flex gap-3 mt-5">
                   <button onClick={saveProject} className="px-6 py-2.5 bg-gold text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-lg hover:bg-gold/90 transition">
                     {editingProject ? 'Update' : 'Create'}
@@ -3746,49 +3807,50 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
                             <button onClick={() => setConfirmAction({ message: 'This project and all its tasks will be permanently deleted.', onConfirm: () => deleteProject(p.id) })} className="p-2 text-zinc-600 hover:text-red-400 active:text-red-400 transition rounded">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                             </button>
-                            <button onClick={() => setExpandedProjects(prev => ({ ...prev, [p.id]: !prev[p.id] }))}
-                              className="p-2 text-zinc-600 hover:text-white active:text-white transition rounded">
-                              <svg className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                            </button>
                           </div>
                         </div>
-                        {tasks.length > 0 && (
-                          <div className="mt-4">
-                            <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                              <div className="h-full bg-gold rounded-full transition-all duration-500" style={{ width: `${(completedTasks / tasks.length) * 100}%` }} />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      {expanded && (
-                        <div className="border-t border-zinc-800 px-5 py-4 bg-zinc-950/50">
-                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-3">Tasks</p>
+                        {/* Inline Tasks Checklist */}
+                        <div className="mt-4">
                           {tasks.length > 0 && (
-                            <div className="space-y-1.5 mb-3">
-                              {tasks.map(task => (
-                                <div key={task.id} className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5">
-                                  <div className="flex items-center gap-3">
+                            <div className="mb-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Tasks · {completedTasks}/{tasks.length}</p>
+                                <button onClick={() => setExpandedProjects(prev => ({ ...prev, [p.id]: !prev[p.id] }))}
+                                  className="text-[10px] text-zinc-600 hover:text-zinc-400 uppercase tracking-widest font-semibold transition">
+                                  {expanded ? 'Collapse' : 'Show all'}
+                                </button>
+                              </div>
+                              <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-3">
+                                <div className="h-full bg-gold rounded-full transition-all duration-500" style={{ width: `${(completedTasks / tasks.length) * 100}%` }} />
+                              </div>
+                              <div className="space-y-1">
+                                {(expanded ? tasks : tasks.filter(t => !t.completed).slice(0, 3)).map(task => (
+                                  <div key={task.id} className="flex items-center gap-2.5 group">
                                     <button onClick={() => toggleProjectTask(p.id, task.id, task.completed)}
-                                      className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition ${task.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-600 hover:border-zinc-400'}`}>
-                                      {task.completed && <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                      className={`w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition ${task.completed ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-600 hover:border-zinc-400'}`}>
+                                      {task.completed && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
                                     </button>
-                                    <div className="flex-1 min-w-0">
-                                      <p className={`text-sm ${task.completed ? 'line-through text-zinc-500' : 'text-white'}`}>{task.title}</p>
-                                      {task.scheduled_date && (
-                                        <p className="text-[10px] text-gold/60 mt-0.5">
-                                          Scheduled: {new Date(task.scheduled_date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}{task.duration_minutes ? ` · ${task.duration_minutes}min` : ''}
-                                        </p>
-                                      )}
-                                    </div>
+                                    <p className={`text-sm flex-1 min-w-0 truncate ${task.completed ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>{task.title}</p>
+                                    {task.scheduled_date && (
+                                      <span className="text-[10px] text-gold/50 flex-shrink-0 hidden sm:inline">
+                                        {new Date(task.scheduled_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}{task.duration_minutes ? ` · ${task.duration_minutes}m` : ''}
+                                      </span>
+                                    )}
+                                    {expanded && (
+                                      <button onClick={() => setConfirmAction({ message: 'This task will be permanently deleted.', onConfirm: () => deleteProjectTask(p.id, task.id) })}
+                                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-700 hover:text-red-400 transition flex-shrink-0">
+                                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                      </button>
+                                    )}
                                   </div>
-                                  <div className="flex items-center gap-2 mt-2 pl-8">
-                                  <button onClick={() => setConfirmAction({ message: 'This task will be permanently deleted.', onConfirm: () => deleteProjectTask(p.id, task.id) })}
-                                    className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded transition flex-shrink-0 border border-red-900/50 text-red-400 hover:bg-red-900/20 active:bg-red-900/20">
-                                    Delete
+                                ))}
+                                {!expanded && tasks.filter(t => !t.completed).length > 3 && (
+                                  <button onClick={() => setExpandedProjects(prev => ({ ...prev, [p.id]: true }))}
+                                    className="text-[10px] text-gold/60 hover:text-gold uppercase tracking-widest font-semibold transition mt-1">
+                                    +{tasks.filter(t => !t.completed).length - 3} more
                                   </button>
-                                  </div>
-                                </div>
-                              ))}
+                                )}
+                              </div>
                             </div>
                           )}
                           <div className="flex gap-2">
@@ -3802,7 +3864,7 @@ Extract and return ONLY valid JSON (no markdown, no code fences):
                             </button>
                           </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   )
                 })}
