@@ -707,6 +707,7 @@ export default function PlaybookPage() {
     if (result?.plan) {
       updateBB('ai_draft', result.plan)
       await saveToSupabase({ bang_bang: { ...bangBangData, ai_draft: result.plan }, generated_plan: result.plan })
+      setPlaybook(prev => ({ ...prev, generated_plan: result.plan }))
       flash()
     }
   }
@@ -876,6 +877,7 @@ export default function PlaybookPage() {
     if (num === 3) return scores.bangBang.total >= 8
     if (num === 4) return scores.dip.total >= 4
     if (num === 5) return scores.comms.total >= 3
+    if (num === 6) return !!playbook?.generated_plan
     return false
   }
 
