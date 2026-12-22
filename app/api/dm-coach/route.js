@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireMember, denyUnlessOwnClient } from '../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -596,11 +597,17 @@ TODAY'S DATE: ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { messages, clientId, sellingMode } = await req.json()
 
     if (!clientId) {
       return NextResponse.json({ error: 'Missing client ID' }, { status: 400 })
     }
+
+    const forbidden = denyUnlessOwnClient(auth, clientId)
+    if (forbidden) return forbidden
 
     // Build messages array for Anthropic — support vision (image_url blocks)
     let anthropicMessages = messages.map(m => {

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -227,7 +228,7 @@ export default function DMCoachClient() {
     setSending(true)
 
     try {
-      const res = await fetch('/api/dm-coach', {
+      const res = await apiFetch('/api/dm-coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

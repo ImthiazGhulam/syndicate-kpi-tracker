@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireMember } from '../../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,9 +12,13 @@ function getSupabase() {
 }
 
 export async function GET(req) {
+  const auth = await requireMember(req)
+  if (auth.denied) return auth.denied
+
   const { searchParams } = new URL(req.url)
   const coachId = searchParams.get('coachId')
   if (!coachId) return NextResponse.json({ error: 'Missing coachId' }, { status: 400 })
+  if (!auth.isAdmin && coachId !== auth.user.id) return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
 
   const supabase = getSupabase()
 

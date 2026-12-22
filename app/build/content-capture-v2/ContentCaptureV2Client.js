@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -972,7 +973,7 @@ Keep going for 6-10 exchanges. You'll know you have enough when you can hear the
     setChatInput('')
     setChatSending(true)
     try {
-      const res = await fetch('/api/generate-content', {
+      const res = await apiFetch('/api/generate-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -995,7 +996,7 @@ Keep going for 6-10 exchanges. You'll know you have enough when you can hear the
     setExtracting(true)
     try {
       const transcript = chatMessages.map(m => `${m.role === 'user' ? 'THEM' : 'INTERVIEWER'}: ${m.content}`).join('\n\n')
-      const res = await fetch('/api/generate-content', {
+      const res = await apiFetch('/api/generate-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1692,7 +1693,7 @@ Rules:
 Return as JSON array of exactly 3 items: [["key", "question", "hint"], ...] where key is one of: scene, verb, num, change. Nothing else — no markdown, no explanation.`
 
     try {
-      const res = await fetch('/api/generate-content', {
+      const res = await apiFetch('/api/generate-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
@@ -1721,7 +1722,7 @@ Return as JSON array of exactly 3 items: [["key", "question", "hint"], ...] wher
       body.isRewrite = true
       body.previousDraft = opts.previousDraft
     }
-    const res = await fetch('/api/generate-content', {
+    const res = await apiFetch('/api/generate-content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1782,7 +1783,7 @@ Return as JSON array of exactly 3 items: [["key", "question", "hint"], ...] wher
       if (pc.offer?.dipName) ctxParts.push(`Entry offer: ${pc.offer.dipName}`)
 
       const stageMap = { start: 'early', build: 'building', launch: 'launching', recovery: 'building', ever: 'scaling' }
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'phase-suggestion', data: { business_context: ctxParts.join('\n'), business_stage: stageMap[stage] || 'building', requested_duration: phaseDuration } }),
       })

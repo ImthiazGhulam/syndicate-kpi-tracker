@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { apiFetch } from '../../lib/api-fetch'
 import {
   ROSTER_TRADEMARK, ROSTER_COLUMNS, TERMINAL_STATUSES, TOUCHABLE_STATUSES,
   HEALTH_COLORS, HEALTH_TEXT, DEFAULT_CADENCE_DAYS, DEFAULT_RED_DAYS,
@@ -404,7 +405,7 @@ export default function RosterBoard({ clientData, authUser }) {
     if (!activeDrawer || !coachClientId) return
     setDraftLoading(true)
     try {
-      const res = await fetch('/api/roster/draft', {
+      const res = await apiFetch('/api/roster/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rosterId: activeDrawer.id, coachClientId, excludeNoteId }),
@@ -517,11 +518,12 @@ export default function RosterBoard({ clientData, authUser }) {
   const loadWinStack = async () => {
     if (!activeDrawer) return
     try {
-      const res = await fetch('/api/roster/win-stack', {
+      const res = await apiFetch('/api/roster/win-stack', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rosterId: activeDrawer.id }),
       })
+      if (!res.ok) throw new Error('Win Stack request failed')
       const html = await res.text()
       setWinStackHtml(html)
     } catch {
@@ -534,7 +536,7 @@ export default function RosterBoard({ clientData, authUser }) {
     if (!activeDrawer || !coachClientId) return
     setScriptLoading(true)
     try {
-      const res = await fetch('/api/roster/resign-script', {
+      const res = await apiFetch('/api/roster/resign-script', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rosterId: activeDrawer.id, coachClientId }),

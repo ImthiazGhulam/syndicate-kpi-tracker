@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireMember } from '../../../lib/api-auth'
 
 async function callAnthropicAPI(system, user, maxTokens = 2500) {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -31,6 +32,9 @@ export const maxDuration = 300
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { type, data } = await req.json()
 
 let systemPrompt = ''

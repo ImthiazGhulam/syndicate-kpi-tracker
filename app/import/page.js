@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { apiFetch } from '../../lib/api-fetch'
 
 export default function ImportPage() {
   const [json, setJson] = useState('')
@@ -11,7 +12,7 @@ export default function ImportPage() {
     setResult(null)
     try {
       const data = JSON.parse(json)
-      const res = await fetch('/api/scraper', {
+      const res = await apiFetch('/api/scraper', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

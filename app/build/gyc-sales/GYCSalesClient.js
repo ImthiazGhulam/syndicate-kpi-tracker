@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 import LoadingOverlay from '../../components/LoadingOverlay'
 
 
@@ -761,7 +762,7 @@ export default function GYCSalesPage() {
     setGenerating(true)
 
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -818,7 +819,7 @@ export default function GYCSalesPage() {
     setRefiningPhase(phaseKey)
 
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -858,7 +859,7 @@ export default function GYCSalesPage() {
     setRefiningPhase('obj_' + objKey)
 
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1121,7 +1122,7 @@ export default function GYCSalesPage() {
         if (s) scriptData = s
       }
 
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { TOUCHABLE_STATUSES, WINS_STALE_DAYS, getRunwayDays, getStageDueDates } from '../../../../lib/roster-constants'
+import { secretMatches } from '../../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -13,7 +14,13 @@ function getSupabase() {
   )
 }
 
-export async function GET() {
+export async function GET(req) {
+  // Vercel sends "Bearer <CRON_SECRET>" automatically once that env var is set
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer /i, '')
+  if (!secretMatches(token, process.env.CRON_SECRET)) {
+    return NextResponse.json({ error: 'Not allowed' }, { status: 401 })
+  }
+
   const supabase = getSupabase()
   const now = new Date()
   const today = now.toISOString().slice(0, 10)

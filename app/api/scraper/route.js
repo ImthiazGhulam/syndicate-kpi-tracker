@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireAdmin, secretMatches } from '../../../lib/api-auth'
 
 function getSupabase() {
   return createClient(
@@ -81,11 +82,20 @@ async function savePosts(posts) {
 
 export async function POST(request) {
   try {
+    // Apify sends the shared secret; the import page sends the admin's session
+    if (!secretMatches(request.headers.get('x-webhook-secret'), process.env.SCRAPER_WEBHOOK_SECRET)) {
+      const auth = await requireAdmin(request)
+      if (auth.denied) return auth.denied
+    }
+
     const body = await request.json()
 
     // Case 1: Apify webhook notification — has resource.defaultDatasetId
     if (body.resource && body.resource.defaultDatasetId) {
-      const datasetId = body.resource.defaultDatasetId
+      const datasetId = String(body.resource.defaultDatasetId)
+      if (!/^[A-Za-z0-9]+$/.test(datasetId)) {
+        return NextResponse.json({ error: 'Invalid dataset ID' }, { status: 400 })
+      }
       const apifyToken = process.env.APIFY_API_TOKEN || ''
       const res = await fetch(`https://api.apify.com/v2/datasets/${datasetId}/items?format=json&token=${apifyToken}`)
       if (!res.ok) {

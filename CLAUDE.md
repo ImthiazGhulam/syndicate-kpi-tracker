@@ -58,6 +58,8 @@ Playbook pages are split into wrapper + client component:
 - Root layout has `export const dynamic = 'force-dynamic'`
 - DO NOT use `headers()` from `next/headers` in page wrappers — causes 500 errors on RSC navigation requests
 - Supabase client in `lib/supabase.js` — used across all pages
+- API routes must call `requireMember`/`requireAdmin` from `lib/api-auth.js`; pages call them with `apiFetch` from `lib/api-fetch.js`
+- `CRON_SECRET` (daily roster job) and `SCRAPER_WEBHOOK_SECRET` (Apify `x-webhook-secret` header) env vars are required
 - API routes must lazy-init Supabase (not top-level) to avoid build errors
 - Admin email: configured via `NEXT_PUBLIC_ADMIN_EMAIL` env var
 - Gold color: `#d4a843` (used as `text-gold`, `bg-gold` via Tailwind config)

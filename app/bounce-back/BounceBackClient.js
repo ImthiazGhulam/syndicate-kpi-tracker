@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import LoadingOverlay from '../components/LoadingOverlay'
 
 
@@ -432,7 +433,7 @@ export default function BounceBackPage() {
   const generateActionPlan = async () => {
     setPlanLoading(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'bounce-back', data: moduleData }),

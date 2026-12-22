@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 import LoadingOverlay from '../../components/LoadingOverlay'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -288,7 +289,7 @@ export default function ComebackStoryClient() {
     setMappingStory(true)
     setApiError('')
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -318,7 +319,7 @@ export default function ComebackStoryClient() {
     setComposing(true)
     setApiError('')
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

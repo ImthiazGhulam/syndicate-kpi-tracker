@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -401,7 +402,7 @@ export default function LeadMagnetClient() {
   const generateContent = useCallback(async (prompt, opts = {}) => {
     const { maxTokens = 1500, isRewrite = false, previousDraft = '' } = opts
     const body = { prompt, maxTokens, isRewrite, previousDraft, voiceContext: buildVoiceContext() }
-    const res = await fetch('/api/generate-content', {
+    const res = await apiFetch('/api/generate-content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

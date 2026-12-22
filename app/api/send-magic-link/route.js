@@ -1,13 +1,20 @@
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import { NextResponse } from 'next/server'
+import { isAdminEmail, findClientByEmail } from '../../../lib/api-auth'
 
 export async function POST(request) {
   try {
-    const { email } = await request.json()
+    const body = await request.json()
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+    }
+
+    // generateLink creates an account for unknown emails, so only registered people get one
+    if (!isAdminEmail(email) && !(await findClientByEmail(email))) {
+      return NextResponse.json({ error: "We couldn't find an account for that email. Check the spelling or contact your coach." }, { status: 403 })
     }
 
     // Lazy-init Supabase admin client with service role key

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import LoadingOverlay from '../components/LoadingOverlay'
 
 // ── Hook Templates ─────────────────────────────────────────────────────────────
@@ -551,7 +552,7 @@ export default function ContentCaptureClient() {
       const captureText = selectedCapture || manualCapture
       const ctaText = selectedCta === 'custom' ? customCta : CTA_OPTIONS.find(c => c.id === selectedCta)?.label || ''
 
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -588,7 +589,7 @@ export default function ContentCaptureClient() {
       const captureText = selectedCapture || manualCapture
       const templateList = HOOK_TEMPLATES.map(h => h.template).join('\n')
 
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -625,7 +626,7 @@ export default function ContentCaptureClient() {
       const captureText = selectedCapture || manualCapture
       const ctaText = selectedCta === 'custom' ? customCta : CTA_OPTIONS.find(c => c.id === selectedCta)?.label || ''
 
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -693,7 +694,7 @@ export default function ContentCaptureClient() {
     setPhaseSuggesting(true)
     setPhaseAiSuggestion(null)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

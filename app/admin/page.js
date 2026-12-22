@@ -3,6 +3,7 @@
 import { useState, useEffect, Component } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import MonthlyMetricsChart from '../components/MonthlyMetricsChart'
 import { MONTHLY_METRICS, MONTHLY_METRIC_GROUPS, ALL_METRIC_KEYS, getMetricColor, MONTH_NAMES as SHORT_MONTH_NAMES } from '../../lib/monthly-constants'
 
@@ -755,10 +756,10 @@ function AdminPageInner() {
 
   const deleteClient = async (clientId) => {
     try {
-      const res = await fetch('/api/delete-client', {
+      const res = await apiFetch('/api/delete-client', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clientId, adminEmail: process.env.NEXT_PUBLIC_ADMIN_EMAIL }),
+        body: JSON.stringify({ clientId }),
       })
       const result = await res.json()
       if (result.success) {
@@ -1090,7 +1091,7 @@ function AdminPageInner() {
                             const reviewsWithClients = submitted.map(({ client, review }) => ({
                               clientName: client.name, business: client.business, industry: client.industry, ...review,
                             }))
-                            const res = await fetch('/api/generate-plan', {
+                            const res = await apiFetch('/api/generate-plan', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({
@@ -1656,6 +1657,7 @@ function AdminPageInner() {
                     <p className="text-xs font-bold text-gold uppercase tracking-widest mb-3">Setup</p>
                     <p className="text-zinc-400 text-xs leading-relaxed">Set your Apify webhook URL to:</p>
                     <code className="block mt-2 px-3 py-2 bg-zinc-800 rounded text-emerald-400 text-xs break-all">{typeof window !== 'undefined' ? window.location.origin : ''}/api/scraper</code>
+                    <p className="text-zinc-400 text-xs leading-relaxed mt-3">Add an <span className="text-emerald-400">x-webhook-secret</span> header set to your SCRAPER_WEBHOOK_SECRET value.</p>
                   </div>
                 </div>
               ) : (
@@ -3105,7 +3107,7 @@ function AdminPageInner() {
                             setGeneratingInsights(true)
                             setClientInsights(null)
                             try {
-                              const res = await fetch('/api/generate-plan', {
+                              const res = await apiFetch('/api/generate-plan', {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({

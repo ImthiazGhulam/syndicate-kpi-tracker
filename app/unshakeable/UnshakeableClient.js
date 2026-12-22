@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import LoadingOverlay from '../components/LoadingOverlay'
 
 
@@ -289,7 +290,7 @@ export default function UnshakeablePage() {
     // Generate tailored questions for this problem
     let questions = {}
     try {
-      const qRes = await fetch('/api/generate-questions', {
+      const qRes = await apiFetch('/api/generate-questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ problem_statement: newProblem.trim() }),
@@ -443,7 +444,7 @@ export default function UnshakeablePage() {
       startDate.setDate(startDate.getDate() + 1) // Start tomorrow
       const startStr = startDate.toISOString().split('T')[0]
 
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireMember, denyUnlessOwnRoster } from '../../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,8 +13,14 @@ function getSupabase() {
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { rosterId } = await req.json()
     if (!rosterId) return NextResponse.json({ error: 'Missing rosterId' }, { status: 400 })
+
+    const forbidden = await denyUnlessOwnRoster(auth, rosterId)
+    if (forbidden) return forbidden
 
     const supabase = getSupabase()
 

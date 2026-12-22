@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { apiFetch } from '../../../lib/api-fetch'
 import LoadingOverlay from '../../components/LoadingOverlay'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -513,7 +514,7 @@ export default function ShowUpPageClient() {
     setGenerating(true); setApiError(''); setAiGaps(null)
     try {
       await writeToneBack(); await saveToSupabase()
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'show-up-page', data: {
           tone_profile: toneProfile,
@@ -578,7 +579,7 @@ export default function ShowUpPageClient() {
     if (!contentToUse) return
     setGeneratingHTML(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'show-up-page-html', data: {
           generated_output: contentToUse,

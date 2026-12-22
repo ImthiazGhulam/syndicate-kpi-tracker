@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
+import { requireMember } from '../../../lib/api-auth'
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { problem_statement } = await req.json()
 
     if (!problem_statement?.trim()) {

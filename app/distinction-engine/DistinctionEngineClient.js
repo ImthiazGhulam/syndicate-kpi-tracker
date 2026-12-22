@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import LoadingOverlay from '../components/LoadingOverlay'
 
 
@@ -252,7 +253,7 @@ export default function DistinctionEnginePage() {
     }
     setSuggestingPillars(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -294,7 +295,7 @@ export default function DistinctionEnginePage() {
     }
     setSuggestingMechanisms(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -324,7 +325,7 @@ export default function DistinctionEnginePage() {
     if (!data.pillar_1?.trim() || !data.pillar_2?.trim() || !data.pillar_3?.trim()) { alert('Name all three pillars first.'); return }
     setSuggestingName(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -358,7 +359,7 @@ export default function DistinctionEnginePage() {
     }
     setGenerating(true)
     try {
-      const res = await fetch('/api/generate-plan', {
+      const res = await apiFetch('/api/generate-plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'distinction-engine', data: { ...data, brand: brandData || null } }),

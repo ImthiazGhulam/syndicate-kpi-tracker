@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '../../../lib/api-auth'
 
 function getSupabase() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -9,13 +10,12 @@ function getSupabase() {
 
 export async function POST(req) {
   try {
-    const { clientId, adminEmail } = await req.json()
-    if (!clientId || !adminEmail) {
-      return NextResponse.json({ error: 'Missing clientId or adminEmail' }, { status: 400 })
-    }
+    const auth = await requireAdmin(req)
+    if (auth.denied) return auth.denied
 
-    if (adminEmail !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
+    const { clientId } = await req.json()
+    if (!clientId) {
+      return NextResponse.json({ error: 'Missing clientId' }, { status: 400 })
     }
 
     const supabase = getSupabase()

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import ExpertOSMark from '../components/ExpertOSMark'
 import MonthlyMetricsChart from '../components/MonthlyMetricsChart'
 import RosterBoard from '../components/RosterBoard'
@@ -838,7 +839,7 @@ export default function ClientPage() {
     setCoachSending(true)
     setCoachStatusIdx(0)
     try {
-      const res = await fetch('/api/dm-coach', {
+      const res = await apiFetch('/api/dm-coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: all.map(m => ({ role: m.role, content: m.content, images: m.images })), clientId: clientData.id, sellingMode }),
@@ -931,7 +932,7 @@ export default function ClientPage() {
         stage: LEAD_STAGES.find(s => s.id === l.status)?.label || l.status,
         notes: l.notes,
       }))
-      const res = await fetch('/api/pipeline-insights', {
+      const res = await apiFetch('/api/pipeline-insights', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientId: clientData.id, cards, forceRefresh }),
@@ -998,7 +999,7 @@ RULES:
 - Encourage natural typing — "just type like you're texting a mate" if they seem stiff.`
 
       const transcript = all.map(m => `${m.role === 'user' ? 'THEM' : 'YOU'}: ${m.content}`).join('\n\n')
-      const res = await fetch('/api/generate-content', {
+      const res = await apiFetch('/api/generate-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: `${systemPrompt}\n\nCONVERSATION SO FAR:\n${transcript}\n\nRespond as YOU (the interviewer). One short, natural response.`, maxTokens: 300 }),
@@ -1016,7 +1017,7 @@ RULES:
     setVoiceExtracting(true)
     try {
       const transcript = voiceChatMessages.map(m => `${m.role === 'user' ? 'THEM' : 'INTERVIEWER'}: ${m.content}`).join('\n\n')
-      const res = await fetch('/api/generate-content', {
+      const res = await apiFetch('/api/generate-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { DRAFT_SYSTEM_BRIEF } from '../../../../lib/roster-constants'
+import { requireMember, denyUnlessOwnClient, denyUnlessOwnRoster } from '../../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -74,10 +75,16 @@ async function getVoiceProfile(supabase, coachClientId) {
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { rosterId, coachClientId, excludeNoteId } = await req.json()
     if (!rosterId || !coachClientId) {
       return NextResponse.json({ error: 'Missing rosterId or coachClientId' }, { status: 400 })
     }
+
+    const forbidden = denyUnlessOwnClient(auth, coachClientId) || await denyUnlessOwnRoster(auth, rosterId)
+    if (forbidden) return forbidden
 
     const supabase = getSupabase()
 

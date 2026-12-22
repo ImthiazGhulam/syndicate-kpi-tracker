@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireMember } from '../../../lib/api-auth'
 
 const CONTENT_MODEL = process.env.CONTENT_MODEL || 'claude-sonnet-4-6'
 const CONTENT_MODEL_REWRITE = process.env.CONTENT_MODEL_REWRITE || 'claude-opus-4-6'
@@ -33,6 +34,9 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { prompt, voiceContext, maxTokens, isRewrite, previousDraft } = await req.json()
 
     if (!prompt) {

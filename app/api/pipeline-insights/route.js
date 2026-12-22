@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireMember, denyUnlessOwnClient } from '../../../lib/api-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -56,10 +57,16 @@ function extractSignals(name, stage, notes) {
 
 export async function POST(req) {
   try {
+    const auth = await requireMember(req)
+    if (auth.denied) return auth.denied
+
     const { clientId, cards, forceRefresh } = await req.json()
     if (!clientId || !cards) {
       return NextResponse.json({ error: 'Missing clientId or cards' }, { status: 400 })
     }
+
+    const forbidden = denyUnlessOwnClient(auth, clientId)
+    if (forbidden) return forbidden
 
     const supabase = getSupabase()
 

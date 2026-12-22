@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { apiFetch } from '../../lib/api-fetch'
 import LoadingOverlay from '../components/LoadingOverlay'
 
 
@@ -1237,7 +1238,7 @@ export default function PremiumPositionPage() {
                 <button onClick={async () => {
                   setRecord(prev => ({ ...prev, _planLoading: true }))
                   try {
-                    const res = await fetch('/api/generate-plan', {
+                    const res = await apiFetch('/api/generate-plan', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ type: 'premium-position', data: { bucket: { ...bucketData, vis_score: scores.bucket.vis, eng_score: scores.bucket.eng, tru_score: scores.bucket.trust }, brand_star: starData, hero: heroData, remarkable: remarkableData } }),
